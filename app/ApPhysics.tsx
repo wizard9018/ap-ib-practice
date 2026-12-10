@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useBack } from "@/lib/useBack";
 import { supabase } from "@/lib/browser";
 import { Md, MdMath } from "./Md";
 import { SCI } from "./apSciTopics";
@@ -21,6 +22,7 @@ export default function ApPhysics({ onBack, course = "p1" }: { onBack: () => voi
   const [tab, setTab] = useState<"mc" | "fr">("mc");
   const [showRubric, setShowRubric] = useState(false);
   const [done, setDone] = useState<Record<string, boolean>>({});
+  useBack(!!set, () => setSet(null));
 
   useEffect(() => { setDone(readDone()); }, []);
   useEffect(() => {

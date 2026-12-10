@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { supabase, GUEST_EMAIL } from "@/lib/browser";
+import { useBack } from "@/lib/useBack";
 import type { Mark } from "@/lib/ib";
 import { Md, MdMath } from "./Md";
 import Navigator from "./Navigator";
@@ -19,7 +20,18 @@ type Course = "ab" | "bc";
 const unitsOf = (c: Course) => Object.entries(UNITS).filter(([u]) => c === "bc" || +u <= 8);
 const KINDS = [["all", "All"], ["mc", "MC"], ["fr", "FR"]] as const;
 type Item = { label: string; text: string };
-type Brief = { id: string; topic: string | null; kind: "mc" | "fr"; papers: string[] };
+type Brief = { id: string; topic: string | null; kind: "mc" | "fr"; papers: string[]; year?: number | null; number?: string };
+type Calc = "all" | "yes" | "no";
+// calculator or not follows the exam format: multiple choice numbered 76+ is the calculator part; free response Q1-2 (Q1-3 before 2011) allows one.
+// null = unknown (chapter questions, or no year / question number), shown only under "All"
+function calcOf(r: Brief): boolean | null {
+  const n = Number(r.number);
+  if (r.id.startsWith("book-") || !n) return null;
+  if (r.kind === "mc") return n >= 76;
+  const year = r.year ?? Number(r.papers?.[0]?.slice(3));
+  return year >= 2000 && n <= 6 ? n <= (year >= 2011 ? 2 : 3) : null;
+}
+const calcMatch = (r: Brief, c: Calc) => c === "all" || calcOf(r) === (c === "yes");
 type Row = Brief & { year: number | null; number: string; prompt: string; choices: Item[]; parts: Item[]; answer: string | null; rubric: string | null; paper_numbers: Record<string, number>; figures: { p: string[]; c: Record<string, string> } | null; variant?: boolean };
 type Source = { title: string; label: string; topics?: string[]; paper?: string; only?: "fr" };
 const TOPIC_ORDER = Object.keys(TOPICS);
@@ -43,7 +55,7 @@ const bookFix = (s: string) => s
 async function loadBriefs(): Promise<Brief[]> {
   const all: Brief[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from("ap_practice").select("id,topic,kind,papers").order("id").range(from, from + 999);
+    const { data, error } = await supabase.from("ap_practice").select("id,topic,kind,papers,year,number").order("id").range(from, from + 999);
     if (error || !data) throw new Error("Could not load AP Calculus questions.");
     all.push(...(data as Brief[]));
     if (data.length < 1000) break;
@@ -116,9 +128,11 @@ export default function ApPractice({ onBack, onExam }: { onBack: () => void; onE
 function Practice({ course, onCourse, onBack, onExam }: { course: Course; onCourse: (c: Course) => void; onBack: () => void; onExam: () => void }) {
   const COURSE = course.toUpperCase();
   const [briefs, setBriefs] = useState<Brief[] | null>(null);
+  const [calc, setCalc] = useState<Calc>("all");
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"topics" | "fr" | "papers">("topics");
   const [src, setSrc] = useState<Source | null>(null);
+  useBack(!!src, () => setSrc(null));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [kind, setKind] = useState<"all" | "mc" | "fr" | "redo">("all");
   const [idx, setIdx] = useState(0);
@@ -177,11 +191,11 @@ function Practice({ course, onCourse, onBack, onExam }: { course: Course; onCour
   // per-topic counts (BC-only topics are hidden from AB) and the list of past papers of this course
   const stats = useMemo(() => {
     const m: Record<string, { mc: number; fr: number; fin: number; frFin: number }> = {};
-    for (const r of briefs ?? []) if (r.topic && (course === "bc" || !TOPICS[r.topic]?.bcOnly)) {
+    for (const r of briefs ?? []) if (r.topic && calcMatch(r, calc) && (course === "bc" || !TOPICS[r.topic]?.bcOnly)) {
       const t = (m[r.topic] ??= { mc: 0, fr: 0, fin: 0, frFin: 0 }); t[r.kind]++; if (done[r.id]) { t.fin++; if (r.kind === "fr") t.frFin++; }
     }
     return m;
-  }, [briefs, done, course]);
+  }, [briefs, done, course, calc]);
   const papers = useMemo(() => {
     const m: Record<string, { mc: number; fr: number; fin: number }> = {};
     for (const r of briefs ?? []) for (const p of r.papers ?? []) if (p.startsWith(course + "-")) { const e = (m[p] ??= { mc: 0, fr: 0, fin: 0 }); e[r.kind]++; if (done[r.id]) e.fin++; }
@@ -196,7 +210,7 @@ function Practice({ course, onCourse, onBack, onExam }: { course: Course; onCour
   // a result (c/w) is never downgraded to "answer seen"
   const mark = (id: string, m: Mark) => setDone((cur) => (m === 1 && (cur[id] === "c" || cur[id] === "w") ? cur : { ...cur, [id]: m }));
   // a topic is complete when all its questions are done and every question answered wrongly was redone correctly
-  const complete = (cs: string[], only?: "fr") => { const rs = (briefs ?? []).filter((r) => r.topic && cs.includes(r.topic) && (!only || r.kind === only)); return rs.length > 0 && rs.every((r) => done[r.id] && (done[r.id] !== "w" || redo[r.id])); };
+  const complete = (cs: string[], only?: "fr") => { const rs = (briefs ?? []).filter((r) => r.topic && cs.includes(r.topic) && calcMatch(r, calc) && (!only || r.kind === only)); return rs.length > 0 && rs.every((r) => done[r.id] && (done[r.id] !== "w" || redo[r.id])); };
   const wrongLeft = (rows ?? []).filter((r) => done[r.id] === "w" && !redo[r.id]);
   const allDone = !!rows && rows.length > 0 && rows.every((r) => done[r.id]);
   const startRedo = () => {
@@ -211,7 +225,7 @@ function Practice({ course, onCourse, onBack, onExam }: { course: Course; onCour
     if (kind === "redo") { setRpicks((p) => ({ ...p, [r.id]: L })); if (L === r.answer) setRedo((c) => ({ ...c, [r.id]: true })); return; }
     setPicks((p) => ({ ...p, [r.id]: L })); mark(r.id, r.answer ? (L === r.answer ? "c" : "w") : 1); };
   const cross = (id: string, L: string) => setCrossed((c) => { const cur = c[id] ?? []; return { ...c, [id]: cur.includes(L) ? cur.filter((x) => x !== L) : [...cur, L] }; });
-  const open = (s: Source) => { setSrc(s); setRows(null); setIdx(0); setKind(s.only ?? "all"); loadRows(s).then(setRows).catch((e: Error) => setError(e.message)); };
+  const open = (s: Source) => { setSrc(s); setRows(null); setIdx(0); setKind(s.only ?? "all"); loadRows(s).then((rs) => setRows(s.paper ? rs : rs.filter((r) => calcMatch(r, calc)))).catch((e: Error) => setError(e.message)); };
   const start = (topics: string[], title: string) => open({ title, label: "TOPIC PRACTICE", topics, only: tab === "fr" ? "fr" : undefined });
   const onMove = (e: React.PointerEvent) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId) || !splitRef.current) return;
@@ -257,6 +271,11 @@ function Practice({ course, onCourse, onBack, onExam }: { course: Course; onCour
       {tab !== "papers" ? (
         <>
           <p className="text-gray-600 mt-3 text-sm">{tab === "fr" ? "Click a topic or a unit to start its free-response questions." : "Click a topic or a unit to start practicing."}{course === "bc" && " Topics marked BC only are not on the AB exam."}</p>
+          <div className="flex gap-2 mt-3">
+            {([["all", "All"], ["yes", "Calculator"], ["no", "No calculator"]] as const).map(([c, label]) => (
+              <button key={c} onClick={() => setCalc(c)} className={`text-sm px-3 py-1 rounded-full font-semibold ${calc === c ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100"}`}>{label}</button>
+            ))}
+          </div>
           <div className="mt-4 space-y-4 text-sm">
             {unitsOf(course).map(([u, name]) => {
               const codes = topicsOfUnit(u, course).filter((t) => stats[t] && (tab !== "fr" || stats[t].fr > 0));

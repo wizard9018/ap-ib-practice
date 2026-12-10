@@ -6,6 +6,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { supabase } from "@/lib/browser";
 import { fetchProgress, IB_GROUPS, loadQuestions, loadTree, saveProgress, sortSubtopics, sortTopics, type Done, type IbMeta, type IbQuestion, type Mark } from "@/lib/ib";
+import { useBack } from "@/lib/useBack";
 import Login from "./Login";
 import { Md } from "./Md";
 
@@ -31,6 +32,7 @@ export default function IbPractice({ onBack }: { onBack: () => void }) {
   const [picks, setPicks] = useState<Record<string, string>>({});   // "REF|part" -> chosen letter
   const [diff, setDiff] = useState<"all" | "easy" | "medium" | "hard">("all");
   const [calc, setCalc] = useState<"all" | "yes" | "no">("all");
+  useBack(!!sel, () => { setSel(null); setQs(null); });
 
   useEffect(() => { setDone(readDone()); try { setPicks(JSON.parse(localStorage.getItem(PICKS_KEY) ?? "{}")); } catch { /* no saved picks */ } }, []);
   // signed in: show the account's record next to this browser's, and keep both

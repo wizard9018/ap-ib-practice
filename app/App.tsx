@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, supabase } from "@/lib/browser";
 import type { Answers, Attempt, ExamState, PublicExam, Result } from "@/lib/types";
+import { useBack } from "@/lib/useBack";
 import Login from "./Login";
 import Runner, { type Exam } from "./Runner";
 import IbPractice from "./IbPractice";
@@ -29,6 +30,10 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { setHomeEmail(session?.user.email ?? null); if (session) setHomeLogin(false); });
     return () => sub.subscription.unsubscribe();
   }, []);
+  useBack(homeLogin || mode !== "home", () => {
+    if (homeLogin) setHomeLogin(false);
+    else setMode(mode === "appractice" || mode === "apphysics" ? "aphome" : mode === "apexam" ? "appractice" : mode === "ssatexam" ? "ssat" : "home");
+  });
   if (homeLogin) return (<><button onClick={() => setHomeLogin(false)} className="absolute left-4 top-4 text-sm text-blue-700 hover:underline">← Back</button><Login onSignedIn={() => setHomeLogin(false)} /></>);
   if (mode === "ib") return <IbPractice onBack={() => setMode("home")} />;
   if (mode === "appractice") return <ApPractice onBack={() => setMode("aphome")} onExam={() => setMode("apexam")} />;
