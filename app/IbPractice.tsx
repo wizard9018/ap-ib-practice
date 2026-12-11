@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
 import { supabase } from "@/lib/browser";
 import { fetchProgress, IB_GROUPS, loadQuestions, loadTree, saveProgress, sortSubtopics, sortTopics, type Done, type IbMeta, type IbQuestion, type Mark } from "@/lib/ib";
 import { useBack } from "@/lib/useBack";
 import Login from "./Login";
-import { Md } from "./Md";
+import { Md, MdMath } from "./Md";
 
 // per-browser record of questions the student has looked at the answer of: { "<group>": { REF: 1 } }
 const CELL: Record<Mark, string> = { 1: "bg-green-100 border-green-400 text-green-800", c: "bg-green-500 border-green-700 text-white", p: "bg-amber-400 border-amber-600 text-white", w: "bg-red-500 border-red-700 text-white" };
@@ -217,7 +214,7 @@ export default function IbPractice({ onBack }: { onBack: () => void }) {
                           {(["A", "B", "C", "D"] as const).map((L) => (
                             <li key={L}>
                               <button disabled={Boolean(chosen)} onClick={() => pick(q, it.part, L)} className={`duo-pick w-full text-left flex gap-3 items-start px-3 py-2 ${chosen ? (L === it.correct ? "duo-right" : L === chosen ? "duo-wrong" : "opacity-50") : ""}`}>
-                                <span className="font-extrabold w-7 h-7 shrink-0 rounded-lg border-2 border-gray-200 text-gray-500 text-sm grid place-items-center">{L}</span><span className="exam-serif ib-md !text-base"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{it.options[L]}</ReactMarkdown></span>
+                                <span className="font-extrabold w-7 h-7 shrink-0 rounded-lg border-2 border-gray-200 text-gray-500 text-sm grid place-items-center">{L}</span><span className="exam-serif ib-md !text-base"><MdMath>{it.options[L]}</MdMath></span>
                                 {chosen && L === it.correct && <span className="ml-auto text-xs font-extrabold text-green-700">Correct</span>}
                                 {chosen && L === chosen && L !== it.correct && <span className="ml-auto text-xs font-extrabold text-red-600">Your answer</span>}
                               </button>

@@ -93,12 +93,13 @@ export async function saveProgress(group: string, topic: string, subtopic: strin
 // ---- display order: the IB syllabus order (the database only has alphabetical order). Anything not listed goes last, "Unassigned" at the very end.
 const ORDER: Record<string, { topics: string[]; subs: Record<string, string[]> }> = {
   "ib-mathematics-aa-hl": {
-    topics: ["Number & Algebra", "Functions", "Geometry & Trigonometry", "Statistics & Probability", "Calculus I", "Calculus II"],
+    // follows the textbook's table of contents (exponents → equations → sequences → geometry → probability and statistics → functions); calculus last
+    topics: ["Number & Algebra", "Geometry & Trigonometry", "Statistics & Probability", "Functions", "Calculus I", "Calculus II"],
     subs: {
-      "Number & Algebra": ["Exponents & Logarithms", "Sequences & Series", "Financial and Growth Models", "The Binomial Theorem", "Counting Principles", "Systems of Linear Equations", "Complex Numbers- Algebraic Operations", "Complex Numbers- Geometric Representations", "Proof by Deduction, Contradiction, and Counterexample", "Proof by Induction- Series, Divisibility, and Inequalities", "Proof by Induction- Differentiation & Integration"],
-      Functions: ["Linear and Quadratic Functions", "Composite & Inverse Functions", "Transformations", "Polynomials", "Rational Functions", "Exponential and Logarithmic Functions", "Modulus Equations and Functions"],
-      "Geometry & Trigonometry": ["Triangle Geometry", "Circle Geometry", "Trigonometric Functions & Graphs", "Trigonometric Identities & Equations", "Vectors, Points & Lines", "Vectors & Planes", "Mixed Geometry"],
-      "Statistics & Probability": ["Descriptive Statistics", "Bivariate Statistics", "Probability", "Discrete Random Variables", "The Binomial Distribution", "Continuous Random Variables", "The Normal Distribution"],
+      "Number & Algebra": ["Exponents & Logarithms", "Systems of Linear Equations", "Sequences & Series", "Financial and Growth Models", "The Binomial Theorem", "Counting Principles","Complex Numbers- Algebraic Operations", "Complex Numbers- Geometric Representations", "Proof by Deduction, Contradiction, and Counterexample", "Proof by Induction- Series, Divisibility, and Inequalities", "Proof by Induction- Differentiation & Integration"],
+      Functions: ["Linear and Quadratic Functions", "Rational Functions", "Composite & Inverse Functions", "Transformations", "Polynomials","Exponential and Logarithmic Functions", "Modulus Equations and Functions"],
+      "Geometry & Trigonometry": ["Circle Geometry", "Triangle Geometry", "Trigonometric Identities & Equations", "Trigonometric Functions & Graphs","Vectors, Points & Lines", "Vectors & Planes", "Mixed Geometry"],
+      "Statistics & Probability": ["Probability", "Descriptive Statistics", "Bivariate Statistics","Discrete Random Variables", "The Binomial Distribution", "Continuous Random Variables", "The Normal Distribution"],
       "Calculus I": ["Differentiation Fundamentals", "Trigonometric Differentiation", "Implicit Differentiation", "Related Rates of Change", "Optimization", "Kinematics I- Differentiation", "L'Hopital's Rule"],
       "Calculus II": ["Integration Fundamentals and Areas", "Integration by Parts and by Substitution", "Trigonometric Integration", "Volumes of Revolution", "Kinematics II- Integration and Mixed", "Differential Equations", "Maclaurin Series"],
     },

@@ -1,0 +1,17 @@
+{
+  "\\mbox": "\\text{#1}",
+  "\\ang": "{#1}^{\\circ}",
+  "\\euro": "\\text{€}",
+  "\\texteuro": "\\text{€}",
+  "\\textsterling": "\\text{£}",
+  "\\oeur": "\\text{œur}",
+  "\\oeux": "\\text{œux}",
+  "\\intertext": "\\\\ \\text{#1} \\\\",
+  "\\answer": "{#1}",
+  "\\tcbhighmath": "\\boxed{#1}",
+  "\\im": "\\mathrm{i}",
+  "\\fdrac": "\\dfrac{#1}{#2}",
+  "\\qquadx": "\\qquad x",
+  "\\e": "\\ce{#1}",
+  "\\floor": "\\vphantom{#1}\\left\\lfloor{#2}\\right\\rfloor"
+}
